@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Apple CarPlay — موسيقى وخرائط بدون نت</title>
+<style>
+  :root {
+    --bg: #000000;
+    --dock-bg: rgba(18, 18, 22, 0.86);
+    --card-bg: rgba(28, 28, 32, 0.78);
+    --card-solid: #1c1c1e;
+    --card-hover: rgba(44, 44, 48, 0.9);
+    --text: #ffffff;
+    --text-secondary: rgba(235, 235, 245, 0.68);
+    --text-tertiary: rgba(235, 235, 245, 0.42);
+    --accent: #fa243c;
+    --accent-soft: rgba(250, 36, 60, 0.2);
+    --green: #30d158;
+    --blue: #0a84ff;
+    --border: rgba(255, 255, 255, 0.13);
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --wallpaper: radial-gradient(circle at 18% 20%, #ff2d55 0%, transparent 45%),
+                 radial-gradient(circle at 82% 25%, #5e5ce6 0%, transparent 48%),
+                 radial-gradient(circle at 50% 85%, #0a84ff 0%, transparent 52%),
+                 #090a0f;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background: #000;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font-family: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    outline: none;
+  }
+
+  input {
+    font-family: inherit;
+    color: inherit;
+    outline: none;
+  }
+
+  /* CarPlay Frame */
+  .carplay-shell {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: row;
+    background: var(--wallpaper);
+    overflow: hidden;
+  }
+
+  /* CarPlay Sidebar Dock */
+  .cp-dock {
+    width: 82px;
+    flex-shrink: 0;
+    background: var(--dock-bg);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border-left: 1px solid var(--border);
+    padding: calc(14px + var(--safe-top)) 8px calc(14px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 30;
+  }
+
+  .cp-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cp-clock {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cp-signals {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .gps-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff9f0a;
+    box-shadow: 0 0 8px rgba(255, 159, 10, 0.7);
+  }
+  .gps-dot.active {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(48, 209, 88, 0.8);
+  }
+
+  .cp-dock-apps {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dock-app-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  }
+
+  .dock-app-btn:active {
+    transform: scale(0.91);
+  }
+
+  .dock-app-btn.active::after {
+    content: "";
+    position: absolute;
+    right: -7px;
+    width: 4px;
+    height: 20px;
+    border-radius: 4px;
+    background: #ffffff;
+  }
+
+  .cp-home-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, background 0.15s ease;
+  }
+
+  .cp-home-btn:active {
+    transform: scale(0.91);
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  /* Main Viewport */
+  .cp-stage {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cp-view {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: calc(16px + var(--safe-top)) 20px calc(22px + var(--safe-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cp-view::-webkit-scrollbar { width: 6px; }
+  .cp-view::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+  }
+
+  /* App Icon Gradients */
+  .bg-music { background: linear-gradient(145deg, #ff3b5c, #d7002b); }
+  .bg-maps { background: linear-gradient(145deg, #34c759, #007aff); }
+  .bg-now { background: linear-gradient(145deg, #ff2d55, #af52de); }
+  .bg-dash { background: linear-gradient(145deg, #0a84ff, #5e5ce6); }
+  .bg-playlists { background: linear-gradient(145deg, #bf5af2, #5e5ce6); }
+  .bg-files { background: linear-gradient(145deg, #32ade6, #007aff); }
+  .bg-search { background: linear-gradient(145deg, #636366, #3a3a3c); }
+  .bg-settings { background: linear-gradient(145deg, #8e8e93, #48484a); }
+
+  /* CarPlay Home Grid */
+  .home-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .home-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .cp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 20px 16px;
+    max-width: 780px;
+    margin: 10px auto 0;
+  }
+
+  .cp-app-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  .cp-app-tile:active {
+    transform: scale(0.92);
+  }
+
+  .cp-app-icon {
+    width: 76px;
+    height: 76px;
+    border-radius: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+  }
+
+  .cp-app-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    text-align: center;
+  }
+
+  /* CarPlay Split Dashboard */
+  .dash-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+    height: 100%;
+    min-height: 420px;
+  }
+
+  .glass-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .dash-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .dash-map-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 240px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0d131d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .dash-map-overlay {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+  }
+
+  .speed-pill {
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .speed-num {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .speed-unit {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .dash-music-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .dash-art {
+    width: 62px;
+    height: 62px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #2c2c2e;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  }
+
+  .dash-art img { width: 100%; height: 100%; object-fit: cover; }
+
+  .dash-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    direction: ltr;
+    margin-top: auto;
+  }
+
+  /* Maps / GPS View */
+  .maps-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .maps-canvas-box {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #0b111c;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+
+  .maps-floating-btns {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .map-fab {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(20, 22, 28, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .gps-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .gps-stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 13px;
+  }
+
+  .gps-stat-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .gps-stat-val {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    text-align: right;
+  }
+
+  .saved-pins-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 14px;
+  }
+
+  /* Shared Buttons & Headers */
+  .view-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .view-title {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--accent);
+    color: #fff;
+    padding: 9px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary:active { transform: scale(0.95); opacity: 0.88; }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.11);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .btn-secondary:active { transform: scale(0.95); }
+
+  /* Music Library Styles */
+  .chips-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips-row::-webkit-scrollbar { display: none; }
+
+  .chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+
+  .chip.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(250, 36, 60, 0.4);
+  }
+
+  .import-banner {
+    background: linear-gradient(135deg, rgba(250, 36, 60, 0.25), rgba(10, 132, 255, 0.2));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 15px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .library-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+
+  .play-buttons-group {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .play-action-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--card-bg);
+    color: var(--accent);
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+
+  .track-count-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .song-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .song-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(28, 28, 32, 0.45);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .song-row:hover { background: rgba(255, 255, 255, 0.09); }
+  .song-row.playing { background: rgba(250, 36, 60, 0.18); border: 1px solid rgba(250, 36, 60, 0.3); }
+
+  .song-art {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    overflow: hidden;
+    position: relative;
+    background: #2c2c2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .song-art img { width: 100%; height: 100%; object-fit: cover; }
+
+  .playing-bars {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .playing-bars span {
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 3px;
+    animation: eqBar 0.8s ease-in-out infinite alternate;
+  }
+  .playing-bars span:nth-child(2) { animation-delay: 0.2s; height: 20px; }
+  .playing-bars span:nth-child(3) { animation-delay: 0.4s; height: 10px; }
+  .playing-bars.paused span { animation-play-state: paused; }
+
+  @keyframes eqBar {
+    from { transform: scaleY(0.35); }
+    to { transform: scaleY(1); }
+  }
+
+  .song-meta { flex: 1; min-width: 0; }
+  .song-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-row.playing .song-title { color: var(--accent); }
+  .song-sub { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .song-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .song-duration { font-size: 12px; color: var(--text-tertiary); min-width: 36px; text-align: left; font-variant-numeric: tabular-nums; }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  .icon-btn.liked { color: var(--accent); }
+
+  /* Search & Playlists */
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 14px;
+    margin-bottom: 14px;
+  }
+
+  .search-box input { flex: 1; background: transparent; border: none; font-size: 15px; color: #fff; }
+
+  .playlists-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 14px;
+  }
+
+  .playlist-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .playlist-cover {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+  }
+
+  /* Now Playing View (inside CarPlay stage) */
+  .np-card-full {
+    max-width: 520px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .np-art-box {
+    width: min(58vw, 240px);
+    height: min(58vw, 240px);
+    margin: 0 auto;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+    transition: transform 0.3s ease;
+    background: #2c2c2e;
+  }
+  .np-art-box.paused { transform: scale(0.9); }
+  .np-art-box img { width: 100%; height: 100%; object-fit: cover; }
+
+  .range-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    cursor: pointer;
+    direction: ltr;
+  }
+  .range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .time-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    direction: ltr;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .np-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    direction: ltr;
+    padding: 4px 8px;
+  }
+
+  .np-play-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+
+  .np-mode-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    position: relative;
+  }
+  .np-mode-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+  .repeat-one-badge {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    background: var(--accent);
+    color: #fff;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .np-bottom-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .np-util-btn {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .np-util-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+  /* Settings */
+  .wallpaper-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+  }
+
+  .wp-card {
+    height: 76px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: flex-end;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wp-card.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+  /* Modal & Toast */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    z-index: 80;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 520px;
+    max-height: 78vh;
+    background: #1c1c1e;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    border: 1px solid var(--border);
+    padding: 18px 20px calc(20px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .modal-header { display: flex; align-items: center; justify-content: space-between; }
+  .modal-input {
+    width: 100%;
+    background: #2c2c2e;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 15px;
+    color: #fff;
+  }
+
+  .option-list { display: flex; flex-direction: column; gap: 8px; }
+  .option-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: #2c2c2e;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .option-item.danger { color: #ff453a; }
+  .option-item.active { border: 1px solid var(--accent); color: var(--accent); }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-secondary);
+  }
+
+  .toast {
+    position: fixed;
+    top: calc(16px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(34, 34, 38, 0.96);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .hidden { display: none !important; }
+
+  /* Responsive Portrait Phone Adaptation */
+  @media (max-width: 720px) {
+    .dash-layout {
+      grid-template-columns: 1fr;
+      height: auto;
+    }
+    .dash-map-wrap { min-height: 220px; }
+  }
+
+  @media (max-width: 520px) {
+    .carplay-shell { flex-direction: column-reverse; }
+    .cp-dock {
+      width: 100%;
+      height: calc(68px + var(--safe-bottom));
+      flex-direction: row;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      padding: 6px 14px calc(6px + var(--safe-bottom));
+    }
+    .cp-status { flex-direction: row; gap: 8px; }
+    .cp-dock-apps { flex-direction: row; gap: 10px; }
+    .dock-app-btn { width: 44px; height: 44px; border-radius: 12px; }
+    .dock-app-btn.active::after {
+      right: 50%;
+      transform: translateX(50%);
+      bottom: -5px;
+      width: 18px;
+      height: 3.5px;
+    }
+    .cp-home-btn { width: 44px; height: 44px; border-radius: 12px; }
+    .cp-grid { grid-template-columns: repeat(3, 1fr); gap: 16px 10px; }
+    .cp-app-icon { width: 66px; height: 66px; border-radius: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="carplay-shell" id="carplayShell">
+  <!-- CarPlay Dock (Sidebar on wide screens, bottom bar on narrow portrait) -->
+  <aside class="cp-dock">
+    <div class="cp-status">
+      <div class="cp-clock" id="cpClock">08:01</div>
+      <div class="cp-signals" title="حالة الـ GPS">
+        <span class="gps-dot" id="dockGpsDot"></span>
+        <span>GPS</span>
+      </div>
+    </div>
+
+    <div class="cp-dock-apps">
+      <button class="dock-app-btn bg-maps" data-nav="maps" type="button" title="الخرائط وتحديد الموقع">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      </button>
+      <button class="dock-app-btn bg-music" data-nav="music" type="button" title="الموسيقى">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </button>
+      <button class="dock-app-btn bg-now" data-nav="nowplaying" type="button" title="الآن يشتغل">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="8" x2="6" y2="16"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="9" x2="18" y2="15"/></svg>
+      </button>
+    </div>
+
+    <button class="cp-home-btn" id="btnDockHome" type="button" title="الشاشة الرئيسية / لوحة القيادة">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="3" y="3" width="7" height="7" rx="2"/>
+        <rect x="14" y="3" width="7" height="7" rx="2"/>
+        <rect x="3" y="14" width="7" height="7" rx="2"/>
+        <rect x="14" y="14" width="7" height="7" rx="2"/>
+      </svg>
+    </button>
+  </aside>
+
+  <!-- Hidden File Input -->
+  <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg,.opus" multiple class="hidden">
+
+  <!-- Main Stage -->
+  <main class="cp-stage">
+    <!-- 1. CarPlay Home Screen -->
+    <section class="cp-view" id="viewHome">
+      <div class="home-header">
+        <div class="home-badge">
+          <span class="gps-dot active"></span>
+          <span>Apple CarPlay • يعمل بدون إنترنت</span>
+        </div>
+        <button class="btn-secondary" id="btnHomeOpenDash" type="button">عرض لوحة القيادة المنقسمة</button>
+      </div>
+
+      <div class="cp-grid">
+        <div class="cp-app-tile" data-nav="maps">
+          <div class="cp-app-icon bg-maps">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          </div>
+          <span class="cp-app-label">تحديد الموقع</span>
+        </div>
+
+        <div class="cp-app-tile" data-nav="music">
+          <div class="cp-app-icon bg-music">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <span class="cp-app-label">الموسيقى</span>
+        </div>
+
+        <div class="cp-app-tile" data-nav="nowplaying">
+          <div class="cp-app-icon bg-now">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="8" x2="6" y2="16"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="18" y1="9" x2="18" y2="15"/></svg>
+          </div>
+          <span class="cp-app-label">الآن يشتغل</span>
+        </div>
+
+        <div class="cp-app-tile" data-nav="dashboard">
+          <div class="cp-app-icon bg-dash">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="18" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+          </div>
+          <span class="cp-app-label">لوحة القيادة</span>
+        </div>
+
+        <div class="cp-app-tile" data-nav="playlists">
+          <div class="cp-app-icon bg-playlists">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </div>
+          <span class="cp-app-label">القوائم</span>
+        </div>
+
+        <div class="cp-app-tile" id="tileImportFiles">
+          <div class="cp-app-icon bg-files">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+          </div>
+          <span class="cp-app-label">ملفاتي</span>
+        </div>
+
+        <div class="cp-app-tile" data-nav="search">
+          <div class="cp-app-icon bg-search">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <span class="cp-app-label">بحث</span>
+        </div>
+
+        <div class="cp-app-tile" data-nav="settings">
+          <div class="cp-app-icon bg-settings">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+          <span class="cp-app-label">الإعدادات</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CarPlay Split Dashboard -->
+    <section class="cp-view hidden" id="viewDashboard">
+      <div class="dash-layout">
+        <div class="glass-card" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:700;font-size:15px;">الموقع المباشر (GPS)</span>
+            <button class="btn-secondary" style="padding:6px 12px;font-size:12px;" data-nav="maps" type="button">فتح الخريطة</button>
+          </div>
+          <div class="dash-map-wrap">
+            <canvas id="dashMapCanvas" style="width:100%;height:100%;display:block;"></canvas>
+            <div class="dash-map-overlay">
+              <div class="speed-pill">
+                <span class="speed-num" id="dashSpeedVal">0</span>
+                <span class="speed-unit">كم/س</span>
+              </div>
+              <button class="btn-primary" id="btnDashSavePin" style="padding:7px 12px;font-size:12px;pointer-events:auto;" type="button">حفظ الموقف</button>
+            </div>
+          </div>
+          <div id="dashCoordsText" style="font-size:12px;color:var(--text-secondary);margin-top:8px;direction:ltr;text-align:right;">جاري انتظار إشارة GPS...</div>
+        </div>
+
+        <div class="dash-right-col">
+          <div class="glass-card">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;font-weight:600;">الآن يشتغل</div>
+            <div class="dash-music-row" id="dashMusicCard" style="cursor:pointer;">
+              <div class="dash-art" id="dashArt"></div>
+              <div style="flex:1;min-width:0;">
+                <div id="dashTitle" style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">اختر أغنية</div>
+                <div id="dashArtist" style="font-size:13px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ملفاتي</div>
+              </div>
+            </div>
+            <div class="dash-controls">
+              <button class="icon-btn" id="dashPrevBtn" type="button" aria-label="السابق">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              </button>
+              <button class="np-play-btn" id="dashPlayBtn" style="width:52px;height:52px;" type="button" aria-label="تشغيل">
+                <svg id="dashPlayIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <button class="icon-btn" id="dashNextBtn" type="button" aria-label="التالي">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;font-weight:600;">موقف السيارة / المواقع المحفوظة</div>
+            <div id="dashPinSummary" style="font-size:14px;font-weight:600;">لم يتم حفظ موقع بعد. اضغط «حفظ الموقف» لتتبع مكان سيارتك بدون نت.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Maps & Offline GPS View -->
+    <section class="cp-view hidden" id="viewMaps">
+      <div class="maps-top-bar">
+        <div>
+          <h1 class="view-title">تحديد الموقع (GPS)</h1>
+          <div id="gpsStatusText" style="font-size:12px;color:var(--text-secondary);">جاري البحث عن الأقمار الصناعية...</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" id="btnLocateNow" type="button">تحديد موقعي الآن</button>
+          <button class="btn-secondary" id="btnSaveCurrentPin" type="button">حفظ الموقع الحالي</button>
+          <button class="btn-secondary" id="btnSimGps" type="button">تجربة محاكاة</button>
+        </div>
+      </div>
+
+      <div class="maps-canvas-box" style="height:340px;">
+        <canvas id="fullMapCanvas" style="width:100%;height:100%;display:block;"></canvas>
+        <div class="dash-map-overlay">
+          <div class="speed-pill">
+            <span class="speed-num" id="mapsSpeedVal">0</span>
+            <span class="speed-unit">كم/س</span>
+          </div>
+          <div id="appleGuidancePill" class="speed-pill hidden" style="background:rgba(28,125,58,0.92);border-color:rgba(255,255,255,0.22);gap:8px;align-items:center;">
+            <span id="guidanceArrow" style="font-size:18px;">↑</span>
+            <div style="display:flex;flex-direction:column;line-height:1.2;">
+              <span id="guidanceDist" style="font-size:14px;font-weight:800;">--</span>
+              <span id="guidanceName" style="font-size:11px;opacity:0.9;">الوجهة</span>
+            </div>
+          </div>
+          <div class="speed-pill" style="gap:6px;">
+            <span style="font-size:12px;color:var(--text-secondary);">الاتجاه</span>
+            <span id="mapsHeadingVal" style="font-size:15px;font-weight:700;">--°</span>
+          </div>
+        </div>
+        <div class="maps-floating-btns">
+          <button class="map-fab" id="btnToggle3D" type="button" title="منظور 3D" style="width:auto;padding:0 11px;font-size:12px;">3D</button>
+          <button class="map-fab" id="btnZoomIn" type="button" title="تكبير">+</button>
+          <button class="map-fab" id="btnZoomOut" type="button" title="تصغير">−</button>
+          <button class="map-fab" id="btnClearTrail" type="button" title="مسح المسار">↺</button>
+          <button class="map-fab" id="btnOpenAppleMaps" type="button" title="فتح في خرائط أبل" style="width:auto;padding:0 11px;font-size:12px;background:rgba(10,132,255,0.85);">خرائط أبل ↗</button>
+        </div>
+      </div>
+
+      <div class="gps-stats-grid">
+        <div class="gps-stat-card">
+          <div class="gps-stat-label">خط العرض (Latitude)</div>
+          <div class="gps-stat-val" id="statLat">--</div>
+        </div>
+        <div class="gps-stat-card">
+          <div class="gps-stat-label">خط الطول (Longitude)</div>
+          <div class="gps-stat-val" id="statLng">--</div>
+        </div>
+        <div class="gps-stat-card">
+          <div class="gps-stat-label">دقة الإشارة</div>
+          <div class="gps-stat-val" id="statAcc">--</div>
+        </div>
+        <div class="gps-stat-card">
+          <div class="gps-stat-label">الارتفاع</div>
+          <div class="gps-stat-val" id="statAlt">--</div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:8px;">المواقع المحفوظة (مواقف / وجهات)</h3>
+      <div class="saved-pins-list" id="savedPinsList"></div>
+    </section>
+
+    <!-- 4. Music Library View -->
+    <section class="cp-view hidden" id="viewMusic">
+      <div class="view-header">
+        <h1 class="view-title">الموسيقى</h1>
+        <button class="btn-primary" id="btnImportFiles" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>إضافة من ملفاتي</span>
+        </button>
+      </div>
+
+      <div class="import-banner" id="importBanner">
+        <div>
+          <h2 style="font-size:15px;font-weight:700;margin-bottom:3px;">شغّل أغانيك من تطبيق «ملفاتي»</h2>
+          <p style="font-size:12px;color:var(--text-secondary);">اختر ملفات الصوت من جوالك ليتم حفظها وتشغيلها بدون إنترنت.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary" id="btnBannerImport" type="button">اختيار أغاني</button>
+          <button class="btn-secondary" id="btnDismissBanner" type="button">إخفاء</button>
+        </div>
+      </div>
+
+      <div class="chips-row" id="libraryFilters">
+        <button class="chip active" data-filter="all" type="button">كل الأغاني</button>
+        <button class="chip" data-filter="favorites" type="button">المفضلة</button>
+        <button class="chip" data-filter="recent" type="button">المضافة حديثاً</button>
+      </div>
+
+      <div class="library-toolbar">
+        <div class="play-buttons-group">
+          <button class="play-action-btn" id="btnPlayAll" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span>تشغيل</span>
+          </button>
+          <button class="play-action-btn" id="btnShuffleAll" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span>عشوائي</span>
+          </button>
+        </div>
+        <span class="track-count-label" id="trackCountLabel">0 أغنية</span>
+      </div>
+
+      <div class="song-list" id="songList"></div>
+    </section>
+
+    <!-- 5. Now Playing View -->
+    <section class="cp-view hidden" id="viewNowPlaying">
+      <div class="glass-card np-card-full">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--text-secondary);font-weight:600;">الآن يشتغل</span>
+          <button class="icon-btn" id="btnNpMore" type="button" aria-label="خيارات">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+          </button>
+        </div>
+
+        <div class="np-art-box paused" id="npArt"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="flex:1;min-width:0;">
+            <div id="npTitle" style="font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">لا توجد أغنية</div>
+            <div id="npArtist" style="font-size:15px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">أضف أغاني من ملفاتي</div>
+          </div>
+          <button class="icon-btn" id="btnNpFav" type="button" aria-label="تفضيل">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+        </div>
+
+        <div>
+          <input class="range-input" id="progressSlider" type="range" min="0" max="100" value="0" step="0.1">
+          <div class="time-row">
+            <span id="currentTimeLabel">0:00</span>
+            <span id="durationTimeLabel">0:00</span>
+          </div>
+        </div>
+
+        <div class="np-controls">
+          <button class="np-mode-btn" id="btnShuffle" type="button" aria-label="عشوائي">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button class="icon-btn" id="btnPrev" type="button" aria-label="السابق" style="color:#fff;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="np-play-btn" id="btnNpPlay" type="button" aria-label="تشغيل">
+            <svg id="npPlayIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnNext" type="button" aria-label="التالي" style="color:#fff;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button class="np-mode-btn" id="btnRepeat" type="button" aria-label="تكرار">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span class="repeat-one-badge hidden" id="repeatOneBadge">1</span>
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;direction:ltr;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-secondary)"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+          <input class="range-input" id="volumeSlider" type="range" min="0" max="1" step="0.01" value="1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-secondary)"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </div>
+
+        <div class="np-bottom-actions">
+          <button class="np-util-btn" id="btnSpeed" type="button">السرعة: 1x</button>
+          <button class="np-util-btn" id="btnTimer" type="button">مؤقت النوم</button>
+          <button class="np-util-btn" id="btnQueue" type="button">قائمة الانتظار</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Playlists View -->
+    <section class="cp-view hidden" id="viewPlaylists">
+      <div class="view-header">
+        <h1 class="view-title">قوائم التشغيل</h1>
+        <button class="btn-primary" id="btnNewPlaylist" type="button">قائمة جديدة</button>
+      </div>
+
+      <div id="playlistDetailHeader" class="hidden" style="margin-bottom:14px;">
+        <button class="btn-secondary" id="btnBackPlaylists" type="button" style="margin-bottom:10px;">← رجوع للقوائم</button>
+        <div class="library-toolbar">
+          <div>
+            <h2 id="activePlaylistName" style="font-size:20px;font-weight:700;"></h2>
+            <span id="activePlaylistMeta" class="track-count-label"></span>
+          </div>
+          <button class="btn-primary" id="btnPlayActivePlaylist" type="button">تشغيل القائمة</button>
+        </div>
+      </div>
+
+      <div class="playlists-grid" id="playlistsGrid"></div>
+      <div class="song-list hidden" id="playlistSongsList"></div>
+    </section>
+
+    <!-- 7. Search View -->
+    <section class="cp-view hidden" id="viewSearch">
+      <div class="view-header">
+        <h1 class="view-title">بحث</h1>
+      </div>
+      <div class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-secondary);"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="search" placeholder="ابحث باسم الأغنية أو الفنان...">
+      </div>
+      <div class="song-list" id="searchResults"></div>
+    </section>
+
+    <!-- 8. Settings View -->
+    <section class="cp-view hidden" id="viewSettings">
+      <div class="view-header">
+        <h1 class="view-title">إعدادات CarPlay</h1>
+      </div>
+      <div class="glass-card" style="gap:16px;">
+        <div>
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;">خلفية الشاشة</h3>
+          <div class="wallpaper-grid" id="wallpaperGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Generic Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 style="font-size:18px;font-weight:700;" id="modalTitle">خيارات</h3>
+      <button class="icon-btn" id="btnCloseModal" type="button" aria-label="إغلاق">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const audio = new Audio();
+  audio.preload = 'metadata';
+
+  const WALLPAPERS = [
+    {
+      id: 'aurora',
+      name: 'كار بلاي ألوان',
+      css: 'radial-gradient(circle at 18% 20%, #ff2d55 0%, transparent 45%), radial-gradient(circle at 82% 25%, #5e5ce6 0%, transparent 48%), radial-gradient(circle at 50% 85%, #0a84ff 0%, transparent 52%), #090a0f'
+    },
+    {
+      id: 'midnight',
+      name: 'أزرق ليلي',
+      css: 'radial-gradient(circle at 20% 20%, #0a84ff 0%, transparent 50%), radial-gradient(circle at 80% 80%, #30d158 0%, transparent 45%), #050811'
+    },
+    {
+      id: 'sunset',
+      name: 'غروب دافئ',
+      css: 'radial-gradient(circle at 25% 25%, #ff9f0a 0%, transparent 48%), radial-gradient(circle at 75% 75%, #fa243c 0%, transparent 50%), #11070a'
+    },
+    {
+      id: 'stealth',
+      name: 'أسود كلاسيكي',
+      css: 'radial-gradient(circle at 50% 30%, #2c2c2e 0%, transparent 65%), #000000'
+    }
+  ];
+
+  const GRADIENTS = [
+    ['#fa243c', '#ff6b6b'],
+    ['#5e5ce6', '#bf5af2'],
+    ['#0a84ff', '#30d158'],
+    ['#ff9f0a', '#ff375f'],
+    ['#32ade6', '#5856d6'],
+    ['#ff375f', '#ac8e68']
+  ];
+
+  const SPEEDS = [0.75, 1, 1.25, 1.5];
+
+  const state = {
+    view: 'home', // home | dashboard | maps | music | nowplaying | playlists | search | settings
+    tracks: [],
+    playlists: [],
+    queue: [],
+    currentTrackId: null,
+    isPlaying: false,
+    shuffle: false,
+    repeat: 'off',
+    speed: 1,
+    sleepTimerId: null,
+    libraryFilter: 'all',
+    activePlaylistId: null,
+    searchQuery: '',
+    bannerDismissed: false,
+    wallpaper: 'aurora',
+    gps: {
+      active: false,
+      simMode: false,
+      simTimer: null,
+      watchId: null,
+      lat: null,
+      lng: null,
+      accuracy: null,
+      speedKmh: 0,
+      heading: 0,
+      altitude: null,
+      trail: [],
+      zoom: 1,
+      tilt3d: true,
+      targetPinId: null,
+      pins: []
+    }
+  };
+
+  // --- Safe Storage ---
+  function safeGetLS(key, fallback) {
+    try {
+      const val = localStorage.getItem(key);
+      return val ? JSON.parse(val) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function safeSetLS(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'AppleStyleOfflinePlayerDB';
+  let dbInstance = null;
+
+  function openDB() {
+    return new Promise((resolve) => {
+      try {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath: 'id' });
+        };
+        req.onsuccess = (ev) => { dbInstance = ev.target.result; resolve(dbInstance); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function saveTrackToDB(record) {
+    return new Promise((resolve) => {
+      if (!dbInstance) return resolve(false);
+      try {
+        const tx = dbInstance.transaction('tracks', 'readwrite');
+        tx.objectStore('tracks').put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  function deleteTrackFromDB(id) {
+    return new Promise((resolve) => {
+      if (!dbInstance) return resolve(false);
+      try {
+        const tx = dbInstance.transaction('tracks', 'readwrite');
+        tx.objectStore('tracks').delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  function loadAllTracksFromDB() {
+    return new Promise((resolve) => {
+      if (!dbInstance) return resolve([]);
+      try {
+        const tx = dbInstance.transaction('tracks', 'readonly');
+        const req = tx.objectStore('tracks').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch (e) { resolve([]); }
+    });
+  }
+
+  // --- Built-in Offline Demo Audio ---
+  function createWavBlob(freqList, seconds) {
+    const sampleRate = 22050;
+    const totalSamples = Math.floor(sampleRate * seconds);
+    const buffer = new ArrayBuffer(44 + totalSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + totalSamples * 2, true);
+    writeStr(8, 'WAVE'); writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeStr(36, 'data'); view.setUint32(40, totalSamples * 2, true);
+
+    const noteLen = totalSamples / freqList.length;
+    for (let i = 0; i < totalSamples; i++) {
+      const noteIdx = Math.min(freqList.length - 1, Math.floor(i / noteLen));
+      const env = Math.sin(Math.PI * ((i % noteLen) / noteLen));
+      const t = i / sampleRate;
+      const f = freqList[noteIdx];
+      const sample = (Math.sin(2 * Math.PI * f * t) * 0.45 + Math.sin(2 * Math.PI * (f * 1.5) * t) * 0.15) * env;
+      view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  function buildDemoTracks() {
+    const demos = [
+      { id: 'demo-1', title: 'نغمة هادئة (تجريبية)', artist: 'مشغل الأوفلاين', album: 'نماذج مدمجة', duration: 8, favorite: false, addedAt: Date.now() - 2000, colorIdx: 0, isDemo: true, blob: createWavBlob([261.63, 329.63, 392.0, 523.25, 392.0, 329.63], 8) },
+      { id: 'demo-2', title: 'إيقاع ليلي (تجريبي)', artist: 'مشغل الأوفلاين', album: 'نماذج مدمجة', duration: 8, favorite: false, addedAt: Date.now() - 1000, colorIdx: 1, isDemo: true, blob: createWavBlob([220.0, 261.63, 329.63, 440.0, 329.63, 293.66], 8) }
+    ];
+    return demos.map(d => ({ ...d, url: URL.createObjectURL(d.blob) }));
+  }
+
+  // --- Metadata Parser ---
+  function parseFilenameMeta(filename) {
+    const base = filename.replace(/\.[^/.]+$/, '').replace(/_/g, ' ').trim();
+    const parts = base.split(/\s+[-–—]\s+/);
+    if (parts.length >= 2) return { artist: parts[0].trim() || 'فنان غير معروف', title: parts.slice(1).join(' - ').trim() || base };
+    return { title: base || 'مقطع صوتي', artist: 'ملفاتي' };
+  }
+
+  function decodeID3Text(bytes) {
+    if (!bytes || bytes.length < 2) return '';
+    const enc = bytes[0];
+    const data = bytes.slice(1);
+    try {
+      if (enc === 1 || enc === 2) return new TextDecoder(enc === 1 ? 'utf-16' : 'utf-16be').decode(data).replace(/\0/g, '').trim();
+      return new TextDecoder('utf-8').decode(data).replace(/\0/g, '').trim();
+    } catch (e) { return ''; }
+  }
+
+  async function extractAudioMetadata(file) {
+    const fallback = parseFilenameMeta(file.name);
+    const meta = { title: fallback.title, artist: fallback.artist, album: 'ملفاتي', artworkDataUrl: null };
+    try {
+      const head = await file.slice(0, 262144).arrayBuffer();
+      const bytes = new Uint8Array(head);
+      if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+        const version = bytes[3];
+        const tagSize = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+        let offset = 10;
+        const limit = Math.min(bytes.length, 10 + tagSize);
+        while (offset + 10 < limit) {
+          const frameId = String.fromCharCode(bytes[offset], bytes[offset+1], bytes[offset+2], bytes[offset+3]);
+          if (!/^[A-Z0-9]{4}$/.test(frameId)) break;
+          const frameSize = version === 4
+            ? ((bytes[offset+4] & 0x7f) << 21) | ((bytes[offset+5] & 0x7f) << 14) | ((bytes[offset+6] & 0x7f) << 7) | (bytes[offset+7] & 0x7f)
+            : (bytes[offset+4] << 24) | (bytes[offset+5] << 16) | (bytes[offset+6] << 8) | bytes[offset+7];
+          offset += 10;
+          if (frameSize <= 0 || offset + frameSize > limit) break;
+          const payload = bytes.slice(offset, offset + frameSize);
+          if (frameId === 'TIT2') { const t = decodeID3Text(payload); if (t) meta.title = t; }
+          else if (frameId === 'TPE1') { const a = decodeID3Text(payload); if (a) meta.artist = a; }
+          else if (frameId === 'TALB') { const al = decodeID3Text(payload); if (al) meta.album = al; }
+          else if (frameId === 'APIC' && !meta.artworkDataUrl) {
+            let p = 1, mime = '';
+            while (p < payload.length && payload[p] !== 0) mime += String.fromCharCode(payload[p++]);
+            p += 2;
+            if (payload[0] === 1 || payload[0] === 2) { while (p + 1 < payload.length && !(payload[p] === 0 && payload[p+1] === 0)) p += 2; p += 2; }
+            else { while (p < payload.length && payload[p] !== 0) p++; p += 1; }
+            if (p < payload.length) {
+              const imgBlob = new Blob([payload.slice(p)], { type: mime || 'image/jpeg' });
+              meta.artworkDataUrl = await new Promise((res) => {
+                const fr = new FileReader();
+                fr.onload = () => res(fr.result);
+                fr.onerror = () => res(null);
+                fr.readAsDataURL(imgBlob);
+              });
+            }
+          }
+          offset += frameSize;
+        }
+      }
+    } catch (e) {}
+    return meta;
+  }
+
+  function getAudioDuration(url) {
+    return new Promise((resolve) => {
+      const temp = new Audio();
+      temp.preload = 'metadata';
+      temp.onloadedmetadata = () => resolve(isFinite(temp.duration) ? temp.duration : 0);
+      temp.onerror = () => resolve(0);
+      temp.src = url;
+    });
+  }
+
+  // --- Helpers ---
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function artworkMarkup(track, sizePx) {
+    if (track && track.artworkDataUrl) return '<img src="' + track.artworkDataUrl + '" alt="">';
+    const g = GRADIENTS[(track ? track.colorIdx : 0) % GRADIENTS.length];
+    return '<div style="width:100%;height:100%;background:linear-gradient(135deg,' + g[0] + ',' + g[1] + ');display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.9);">' +
+      '<svg width="' + Math.round(sizePx * 0.45) + '" height="' + Math.round(sizePx * 0.45) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+    '</div>';
+  }
+
+  // --- Offline GPS & Maps Engine ---
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function bearingDeg(lat1, lng1, lat2, lng2) {
+    const toRad = d => d * Math.PI / 180;
+    const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+
+  function updateGpsPosition(lat, lng, accuracy, speedMs, headingDeg, alt) {
+    const g = state.gps;
+    g.active = true;
+    g.lat = lat;
+    g.lng = lng;
+    g.accuracy = accuracy;
+    g.speedKmh = (typeof speedMs === 'number' && isFinite(speedMs) && speedMs >= 0) ? Math.round(speedMs * 3.6) : g.speedKmh;
+    if (typeof headingDeg === 'number' && isFinite(headingDeg)) g.heading = Math.round(headingDeg);
+    g.altitude = alt;
+
+    const last = g.trail[g.trail.length - 1];
+    if (!last || haversineMeters(last.lat, last.lng, lat, lng) > 2) {
+      g.trail.push({ lat, lng });
+      if (g.trail.length > 200) g.trail.shift();
+    }
+
+    renderGpsUI();
+  }
+
+  function startRealGps() {
+    if (!('geolocation' in navigator)) {
+      document.getElementById('gpsStatusText').textContent = 'المتصفح لا يدعم GPS — افتح الملف في Safari أو استخدم المحاكاة';
+      showToast('المتصفح لا يدعم GPS هنا');
+      return;
+    }
+    document.getElementById('gpsStatusText').textContent = 'جاري طلب صلاحية الموقع من جهازك...';
+
+    if (state.gps.watchId !== null) {
+      try { navigator.geolocation.clearWatch(state.gps.watchId); } catch (e) {}
+    }
+
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (state.gps.simMode) return;
+          const c = pos.coords;
+          document.getElementById('gpsStatusText').textContent = 'متصل بالـ GPS • يعمل بدون إنترنت';
+          updateGpsPosition(c.latitude, c.longitude, c.accuracy, c.speed, c.heading, c.altitude);
+          showToast('تم تحديد موقعك بنجاح');
+          state.gps.watchId = navigator.geolocation.watchPosition(
+            (wp) => {
+              if (state.gps.simMode) return;
+              const wc = wp.coords;
+              document.getElementById('gpsStatusText').textContent = 'متصل بالـ GPS • يعمل بدون إنترنت';
+              updateGpsPosition(wc.latitude, wc.longitude, wc.accuracy, wc.speed, wc.heading, wc.altitude);
+            },
+            () => {},
+            { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+          );
+        },
+        (err) => {
+          if (state.gps.simMode) return;
+          const isLocalOrRestricted = location.protocol === 'file:' || location.protocol === 'about:' || location.protocol === 'data:';
+          let msg = 'تعذر التقاط إشارة GPS حالياً';
+          if (err && err.code === 1) {
+            msg = isLocalOrRestricted
+              ? 'نظام iOS يمنع الـ GPS في الملفات المحلية أو المعاينة (يتطلب رابط HTTPS) — يمكنك تشغيل المحاكاة'
+              : 'المتصفح منع صلاحية الموقع (تأكد من السماح للموقع في إعدادات Safari أو أن الصفحة تعمل عبر HTTPS)';
+            showToast('المتصفح حجب GPS — جرب المحاكاة أو افتح عبر HTTPS');
+          } else {
+            msg = 'المتصفح الحالي قيّد الـ GPS — يمكنك تفعيل المحاكاة لتجربة الخريطة';
+            showToast('تعذر الوصول للـ GPS — جرب المحاكاة');
+          }
+          document.getElementById('gpsStatusText').textContent = msg;
+          document.getElementById('dockGpsDot').classList.remove('active');
+          openGpsBlockedHelpModal(msg);
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
+      );
+    } catch (e) {
+      document.getElementById('gpsStatusText').textContent = 'افتح الملف في Safari لتفعيل صلاحية الموقع';
+    }
+  }
+
+  function openGpsBlockedHelpModal(reasonMsg) {
+    openModal('تعذر تشغيل GPS الحقيقي هنا',
+      '<div style="display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="font-size:13px;color:var(--text-secondary);line-height:1.6;">' + escapeHtml(reasonMsg) + '</div>' +
+        '<div class="option-list">' +
+          '<button class="option-item" id="btnHelpStartSim" type="button" style="justify-content:center;color:var(--green);font-weight:700;">تشغيل وضع المحاكاة الآن</button>' +
+          '<button class="option-item" id="btnHelpClose" type="button" style="justify-content:center;">إغلاق</button>' +
+        '</div>' +
+      '</div>'
+    );
+    document.getElementById('btnHelpStartSim').addEventListener('click', () => {
+      closeModal();
+      if (!state.gps.simMode) toggleSimGps();
+    });
+    document.getElementById('btnHelpClose').addEventListener('click', closeModal);
+  }
+
+  function openLocationPermissionModal() {
+    openModal('السماح لـ CarPlay بالوصول إلى موقعك؟',
+      '<div style="display:flex;flex-direction:column;gap:12px;text-align:center;">' +
+        '<div style="font-size:13px;color:var(--text-secondary);line-height:1.5;">سيتم استخدام شريحة GPS في جوالك لتحديد موقعك وسرعتك وحفظ موقف السيارة بدون إنترنت.</div>' +
+        '<div class="option-list">' +
+          '<button class="option-item" id="btnAllowGpsOnce" type="button" style="justify-content:center;color:var(--blue);font-weight:700;">السماح أثناء استخدام التطبيق</button>' +
+          '<button class="option-item danger" id="btnDenyGps" type="button" style="justify-content:center;">عدم السماح</button>' +
+        '</div>' +
+      '</div>'
+    );
+    document.getElementById('btnAllowGpsOnce').addEventListener('click', () => {
+      closeModal();
+      startRealGps();
+    });
+    document.getElementById('btnDenyGps').addEventListener('click', () => {
+      closeModal();
+      document.getElementById('gpsStatusText').textContent = 'تم رفض الوصول للموقع — يمكنك السماح لاحقاً أو تجربة المحاكاة';
+      showToast('تم رفض الوصول للموقع');
+    });
+  }
+
+  function toggleSimGps() {
+    const g = state.gps;
+    g.simMode = !g.simMode;
+    const btn = document.getElementById('btnSimGps');
+    if (g.simMode) {
+      btn.classList.add('btn-primary');
+      btn.classList.remove('btn-secondary');
+      btn.textContent = 'إيقاف المحاكاة';
+      if (g.lat === null) {
+        g.lat = 18.3000;
+        g.lng = 42.7333;
+      }
+      document.getElementById('gpsStatusText').textContent = 'وضع المحاكاة التجريبي مفعل';
+      g.simTimer = setInterval(() => {
+        g.heading = (g.heading + 7) % 360;
+        const rad = g.heading * Math.PI / 180;
+        const newLat = g.lat + Math.cos(rad) * 0.00018;
+        const newLng = g.lng + Math.sin(rad) * 0.00018;
+        updateGpsPosition(newLat, newLng, 6, 12.5, g.heading, 2005);
+      }, 1000);
+      showToast('تم تفعيل محاكاة حركة السيارة');
+    } else {
+      clearInterval(g.simTimer);
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-secondary');
+      btn.textContent = 'تجربة محاكاة';
+      startRealGps();
+    }
+  }
+
+  function saveCurrentLocationPin(defaultName) {
+    if (state.gps.lat === null) {
+      showToast('انتظر تحديد الموقع أولاً أو فعّل المحاكاة');
+      return;
+    }
+    const name = defaultName || ('موقع ' + (state.gps.pins.length + 1));
+    state.gps.pins.unshift({
+      id: 'pin-' + Date.now(),
+      name,
+      lat: state.gps.lat,
+      lng: state.gps.lng,
+      savedAt: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
+    });
+    safeSetLS('ap_gps_pins', state.gps.pins);
+    renderGpsUI();
+    showToast('تم حفظ الموقع: ' + name);
+  }
+
+  function drawMapCanvas(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width;
+    const h = rect.height;
+    const g = state.gps;
+    const is3D = g.tilt3d && canvasId === 'fullMapCanvas';
+    const cx = w / 2;
+    const cy = is3D ? h * 0.64 : h / 2;
+
+    // Apple Maps Dark Mode base land
+    ctx.fillStyle = '#1b2028';
+    ctx.fillRect(0, 0, w, h);
+
+    const refLat = g.lat !== null ? g.lat : 18.3000;
+    const refLng = g.lng !== null ? g.lng : 42.7333;
+    const scale = 240000 * g.zoom;
+
+    // World-to-screen transform (rotates heading-up in 3D navigation mode like Apple Maps)
+    const rotRad = is3D ? -((g.heading || 0) * Math.PI / 180) : 0;
+    const cosR = Math.cos(rotRad);
+    const sinR = Math.sin(rotRad);
+
+    function toXY(lat, lng) {
+      const dx = (lng - refLng) * Math.cos(refLat * Math.PI / 180) * scale;
+      const dy = -(lat - refLat) * scale;
+      const rx = dx * cosR - dy * sinR;
+      const ry = (dx * sinR + dy * cosR) * (is3D ? 0.72 : 1);
+      return { x: cx + rx, y: cy + ry };
+    }
+
+    // Deterministic Apple Maps procedural blocks, parks, water & road network anchored to lat/lng grid
+    const cellDeg = 0.0022;
+    const baseLat = Math.floor(refLat / cellDeg) * cellDeg;
+    const baseLng = Math.floor(refLng / cellDeg) * cellDeg;
+
+    function hash2(a, b) {
+      const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    // Draw city blocks, parks & water
+    for (let r = -5; r <= 5; r++) {
+      for (let c = -5; c <= 5; c++) {
+        const lat0 = baseLat + r * cellDeg;
+        const lng0 = baseLng + c * cellDeg;
+        const hVal = hash2(Math.round(lat0 / cellDeg), Math.round(lng0 / cellDeg));
+        const p1 = toXY(lat0 + cellDeg * 0.12, lng0 + cellDeg * 0.12);
+        const p2 = toXY(lat0 + cellDeg * 0.88, lng0 + cellDeg * 0.12);
+        const p3 = toXY(lat0 + cellDeg * 0.88, lng0 + cellDeg * 0.88);
+        const p4 = toXY(lat0 + cellDeg * 0.12, lng0 + cellDeg * 0.88);
+
+        if (hVal < 0.14) ctx.fillStyle = '#193529'; // Apple Maps Park green
+        else if (hVal > 0.90) ctx.fillStyle = '#14293d'; // Apple Maps Water blue
+        else ctx.fillStyle = '#232933'; // City block
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Local streets
+    ctx.strokeStyle = '#2f3744';
+    ctx.lineWidth = Math.max(2, 4 * g.zoom);
+    ctx.lineCap = 'round';
+    for (let i = -6; i <= 6; i++) {
+      const a = toXY(baseLat + i * cellDeg, baseLng - 6 * cellDeg);
+      const b = toXY(baseLat + i * cellDeg, baseLng + 6 * cellDeg);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+      const c1 = toXY(baseLat - 6 * cellDeg, baseLng + i * cellDeg);
+      const c2 = toXY(baseLat + 6 * cellDeg, baseLng + i * cellDeg);
+      ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.stroke();
+    }
+
+    // Major Arterial Roads (Apple Maps light slate)
+    ctx.strokeStyle = '#434d5e';
+    ctx.lineWidth = Math.max(4, 7 * g.zoom);
+    for (let i = -6; i <= 6; i += 3) {
+      const a = toXY(baseLat + i * cellDeg, baseLng - 6 * cellDeg);
+      const b = toXY(baseLat + i * cellDeg, baseLng + 6 * cellDeg);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // Apple Maps Highway (Warm Amber/Gold with dark casing)
+    const hwA = toXY(baseLat - 6 * cellDeg, baseLng - 2 * cellDeg);
+    const hwB = toXY(baseLat + 6 * cellDeg, baseLng + 2 * cellDeg);
+    ctx.strokeStyle = '#5c4314';
+    ctx.lineWidth = Math.max(7, 11 * g.zoom);
+    ctx.beginPath(); ctx.moveTo(hwA.x, hwA.y); ctx.lineTo(hwB.x, hwB.y); ctx.stroke();
+    ctx.strokeStyle = '#d49b35';
+    ctx.lineWidth = Math.max(4, 7 * g.zoom);
+    ctx.beginPath(); ctx.moveTo(hwA.x, hwA.y); ctx.lineTo(hwB.x, hwB.y); ctx.stroke();
+
+    if (g.lat === null || g.lng === null) {
+      ctx.fillStyle = 'rgba(15, 20, 28, 0.72)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('في انتظار إشارة GPS... (أو اضغط تجربة محاكاة)', cx, cy);
+      return;
+    }
+
+    // Active Route Line to Target Pin (Apple Maps Blue)
+    const targetPin = g.pins.find(p => p.id === g.targetPinId) || g.pins[0] || null;
+    if (targetPin) {
+      const tp = toXY(targetPin.lat, targetPin.lng);
+      ctx.strokeStyle = '#004999';
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tp.x, tp.y); ctx.stroke();
+      ctx.strokeStyle = '#0a84ff';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tp.x, tp.y); ctx.stroke();
+    }
+
+    // Breadcrumb Trail
+    if (g.trail.length > 1) {
+      ctx.strokeStyle = 'rgba(50, 173, 230, 0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      g.trail.forEach((pt, idx) => {
+        const p = toXY(pt.lat, pt.lng);
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+    }
+
+    // Apple Maps Style Pins
+    g.pins.forEach((pin, idx) => {
+      const p = toXY(pin.lat, pin.lng);
+      const isTarget = targetPin && pin.id === targetPin.id;
+      ctx.fillStyle = isTarget ? '#fa243c' : '#ff9f0a';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, isTarget ? 10 : 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(18, 20, 26, 0.85)';
+      const labelW = Math.max(54, pin.name.length * 7.5);
+      ctx.fillRect(p.x - labelW / 2, p.y - 30, labelW, 17);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(pin.name, p.x, p.y - 18);
+    });
+
+    // Apple Maps Blue Navigation Puck & Vision Cone
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (!is3D) ctx.rotate((g.heading || 0) * Math.PI / 180);
+
+    // Directional cone
+    const coneGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+    coneGrad.addColorStop(0, 'rgba(10, 132, 255, 0.55)');
+    coneGrad.addColorStop(1, 'rgba(10, 132, 255, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 46, -Math.PI * 0.68, -Math.PI * 0.32);
+    ctx.closePath();
+    ctx.fill();
+
+    // Outer white ring + Apple blue puck
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0a84ff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderGpsUI() {
+    const g = state.gps;
+    document.getElementById('dockGpsDot').classList.toggle('active', g.active);
+
+    document.getElementById('dashSpeedVal').textContent = g.speedKmh;
+    document.getElementById('mapsSpeedVal').textContent = g.speedKmh;
+    document.getElementById('mapsHeadingVal').textContent = (g.heading || 0) + '°';
+
+    if (g.lat !== null && g.lng !== null) {
+      const latStr = g.lat.toFixed(5);
+      const lngStr = g.lng.toFixed(5);
+      document.getElementById('statLat').textContent = latStr;
+      document.getElementById('statLng').textContent = lngStr;
+      document.getElementById('statAcc').textContent = g.accuracy ? Math.round(g.accuracy) + ' م' : '--';
+      document.getElementById('statAlt').textContent = g.altitude !== null ? Math.round(g.altitude) + ' م' : '--';
+      document.getElementById('dashCoordsText').textContent = 'Lat: ' + latStr + '  •  Lng: ' + lngStr;
+    }
+
+    // Pins list
+    const pinsList = document.getElementById('savedPinsList');
+    if (!g.pins.length) {
+      pinsList.innerHTML = '<div class="empty-state" style="padding:16px;">لا توجد مواقع محفوظة بعد. اضغط «حفظ الموقع الحالي» لحفظ موقف سيارتك.</div>';
+      document.getElementById('dashPinSummary').textContent = 'لم يتم حفظ موقع بعد. اضغط «حفظ الموقف» لتتبع مكان سيارتك بدون نت.';
+    } else {
+      pinsList.innerHTML = g.pins.map(pin => {
+        let distText = '';
+        if (g.lat !== null) {
+          const m = Math.round(haversineMeters(g.lat, g.lng, pin.lat, pin.lng));
+          const deg = Math.round(bearingDeg(g.lat, g.lng, pin.lat, pin.lng));
+          distText = (m >= 1000 ? (m / 1000).toFixed(2) + ' كم' : m + ' متر') + ' • زاوية ' + deg + '°';
+        }
+        return '<div class="pin-row">' +
+          '<div>' +
+            '<div style="font-weight:700;font-size:14px;">' + escapeHtml(pin.name) + '</div>' +
+            '<div style="font-size:12px;color:var(--text-secondary);">' + (distText || (pin.lat.toFixed(4) + ', ' + pin.lng.toFixed(4))) + ' • ' + escapeHtml(pin.savedAt) + '</div>' +
+          '</div>' +
+          '<button class="btn-secondary btn-del-pin" data-id="' + escapeHtml(pin.id) + '" style="padding:6px 10px;font-size:12px;color:#ff453a;" type="button">حذف</button>' +
+        '</div>';
+      }).join('');
+
+      pinsList.querySelectorAll('.btn-del-pin').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gps.pins = state.gps.pins.filter(p => p.id !== btn.dataset.id);
+          safeSetLS('ap_gps_pins', state.gps.pins);
+          renderGpsUI();
+        });
+      });
+
+      const first = g.pins[0];
+      let dStr = 'محفوظ';
+      if (g.lat !== null) {
+        const m = Math.round(haversineMeters(g.lat, g.lng, first.lat, first.lng));
+        dStr = m >= 1000 ? (m / 1000).toFixed(2) + ' كم' : m + ' متر';
+      }
+      document.getElementById('dashPinSummary').textContent = first.name + ': يبعد ' + dStr + ' عن موقعك الحالي';
+      const target = g.pins.find(p => p.id === g.targetPinId) || first;
+      const gPill = document.getElementById('appleGuidancePill');
+      if (g.lat !== null && target) {
+        const tm = Math.round(haversineMeters(g.lat, g.lng, target.lat, target.lng));
+        document.getElementById('guidanceDist').textContent = tm >= 1000 ? (tm / 1000).toFixed(2) + ' كم' : tm + ' م';
+        document.getElementById('guidanceName').textContent = target.name;
+        const brg = Math.round(bearingDeg(g.lat, g.lng, target.lat, target.lng) - (g.heading || 0));
+        document.getElementById('guidanceArrow').style.transform = 'rotate(' + brg + 'deg)';
+        gPill.classList.remove('hidden');
+      } else {
+        gPill.classList.add('hidden');
+      }
+    }
+
+    if (state.view === 'dashboard') drawMapCanvas('dashMapCanvas');
+    if (state.view === 'maps') drawMapCanvas('fullMapCanvas');
+  }
+
+  // --- Navigation ---
+  function navigateTo(viewName) {
+    state.view = viewName;
+    const viewMap = {
+      home: 'viewHome',
+      dashboard: 'viewDashboard',
+      maps: 'viewMaps',
+      music: 'viewMusic',
+      nowplaying: 'viewNowPlaying',
+      playlists: 'viewPlaylists',
+      search: 'viewSearch',
+      settings: 'viewSettings'
+    };
+
+    Object.keys(viewMap).forEach(k => {
+      document.getElementById(viewMap[k]).classList.toggle('hidden', k !== viewName);
+    });
+
+    document.querySelectorAll('.dock-app-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.nav === viewName);
+    });
+
+    renderCurrentView();
+    if (viewName === 'dashboard' || viewName === 'maps') {
+      requestAnimationFrame(() => renderGpsUI());
+      if (viewName === 'maps' && !state.gps.active && !state.gps.simMode) {
+        openLocationPermissionModal();
+      }
+    }
+  }
+
+  // --- Playback Engine ---
+  function getTrackById(id) { return state.tracks.find(t => t.id === id) || null; }
+
+  function playTrack(id, customQueueIds) {
+    const track = getTrackById(id);
+    if (!track) return;
+    if (Array.isArray(customQueueIds) && customQueueIds.length) state.queue = customQueueIds.slice();
+    else if (!state.queue.includes(id)) state.queue = state.tracks.map(t => t.id);
+
+    state.currentTrackId = track.id;
+    audio.src = track.url;
+    audio.playbackRate = state.speed;
+    audio.play().then(() => {
+      state.isPlaying = true;
+      updatePlayerUI();
+      renderCurrentView();
+      updateMediaSession(track);
+    }).catch(() => {
+      state.isPlaying = false;
+      updatePlayerUI();
+      showToast('تعذر تشغيل هذا الملف الصوتي');
+    });
+  }
+
+  function togglePlayPause() {
+    if (!state.currentTrackId) {
+      if (state.tracks.length > 0) playTrack(state.tracks[0].id, state.tracks.map(t => t.id));
+      else showToast('أضف أغاني من ملفاتي أولاً');
+      return;
+    }
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+  }
+
+  function playNext(autoEnded) {
+    if (!state.queue.length) return;
+    if (autoEnded && state.repeat === 'one') {
+      audio.currentTime = 0; audio.play().catch(() => {}); return;
+    }
+    if (state.shuffle && state.queue.length > 1) {
+      const candidates = state.queue.filter(id => id !== state.currentTrackId);
+      playTrack(candidates[Math.floor(Math.random() * candidates.length)]);
+      return;
+    }
+    const idx = state.queue.indexOf(state.currentTrackId);
+    if (idx === -1) playTrack(state.queue[0]);
+    else if (idx + 1 < state.queue.length) playTrack(state.queue[idx + 1]);
+    else if (state.repeat === 'all' || !autoEnded) playTrack(state.queue[0]);
+    else { state.isPlaying = false; updatePlayerUI(); renderCurrentView(); }
+  }
+
+  function playPrev() {
+    if (!state.queue.length) return;
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    const idx = state.queue.indexOf(state.currentTrackId);
+    playTrack(state.queue[idx <= 0 ? state.queue.length - 1 : idx - 1]);
+  }
+
+  function updateMediaSession(track) {
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist, album: track.album || 'ملفاتي' });
+        navigator.mediaSession.setActionHandler('play', togglePlayPause);
+        navigator.mediaSession.setActionHandler('pause', togglePlayPause);
+        navigator.mediaSession.setActionHandler('nexttrack', () => playNext(false));
+        navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+      } catch (e) {}
+    }
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    const cur = audio.currentTime || 0;
+    const dur = audio.duration || 0;
+    const slider = document.getElementById('progressSlider');
+    slider.max = dur || 100;
+    slider.value = cur;
+    document.getElementById('currentTimeLabel').textContent = formatTime(cur);
+    document.getElementById('durationTimeLabel').textContent = formatTime(dur);
+  });
+  audio.addEventListener('ended', () => playNext(true));
+  audio.addEventListener('play', () => { state.isPlaying = true; updatePlayerUI(); renderCurrentView(); });
+  audio.addEventListener('pause', () => { state.isPlaying = false; updatePlayerUI(); renderCurrentView(); });
+
+  // --- File Import ---
+  async function handleFilesSelected(fileList) {
+    const files = Array.from(fileList || []).filter(f => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|flac|ogg|opus)$/i.test(f.name));
+    if (!files.length) return showToast('لم يتم اختيار ملفات صوتية صالحة');
+    showToast('جاري استيراد ' + files.length + ' ملف...');
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const meta = await extractAudioMetadata(file);
+      const url = URL.createObjectURL(file);
+      const duration = await getAudioDuration(url);
+      const id = 'trk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      const track = {
+        id, title: meta.title, artist: meta.artist, album: meta.album,
+        artworkDataUrl: meta.artworkDataUrl, duration, favorite: false,
+        addedAt: Date.now() + i, colorIdx: (state.tracks.length + i) % GRADIENTS.length,
+        isDemo: false, blob: file, url
+      };
+      state.tracks.unshift(track);
+      await saveTrackToDB({ ...track, url: undefined });
+    }
+    saveMetaPreferences();
+    navigateTo('music');
+    if (!state.currentTrackId && state.tracks.length > 0) playTrack(state.tracks[0].id, state.tracks.map(t => t.id));
+    showToast('تمت إضافة ' + files.length + ' أغنية');
+  }
+
+  function saveMetaPreferences() {
+    safeSetLS('ap_favorites', state.tracks.filter(t => t.favorite).map(t => t.id));
+    safeSetLS('ap_playlists', state.playlists);
+    safeSetLS('ap_banner_dismissed', state.bannerDismissed);
+    safeSetLS('ap_wallpaper', state.wallpaper);
+  }
+
+  // --- Render Views ---
+  function renderSongList(container, list, queueIds) {
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state">لا توجد أغاني هنا بعد</div>';
+      return;
+    }
+    container.innerHTML = list.map(track => {
+      const isCurrent = track.id === state.currentTrackId;
+      const barsHtml = isCurrent ? '<div class="playing-bars ' + (state.isPlaying ? '' : 'paused') + '"><span></span><span></span><span></span></div>' : '';
+      return '<div class="song-row ' + (isCurrent ? 'playing' : '') + '" data-id="' + escapeHtml(track.id) + '">' +
+        '<div class="song-art">' + artworkMarkup(track, 48) + barsHtml + '</div>' +
+        '<div class="song-meta"><div class="song-title">' + escapeHtml(track.title) + '</div><div class="song-sub">' + escapeHtml(track.artist) + '</div></div>' +
+        '<div class="song-actions">' +
+          '<span class="song-duration">' + formatTime(track.duration) + '</span>' +
+          '<button class="icon-btn btn-fav ' + (track.favorite ? 'liked' : '') + '" data-id="' + escapeHtml(track.id) + '" type="button">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="' + (track.favorite ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
+          '</button>' +
+          '<button class="icon-btn btn-more" data-id="' + escapeHtml(track.id) + '" type="button">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>' +
+          '</button>' +
+        '</div></div>';
+    }).join('');
+
+    container.querySelectorAll('.song-row').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('.btn-fav') || e.target.closest('.btn-more')) return;
+        playTrack(row.dataset.id, queueIds);
+      });
+    });
+    container.querySelectorAll('.btn-fav').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); toggleFavorite(btn.dataset.id); }));
+    container.querySelectorAll('.btn-more').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openTrackOptionsModal(btn.dataset.id); }));
+  }
+
+  function getFilteredLibrary() {
+    if (state.libraryFilter === 'favorites') return state.tracks.filter(t => t.favorite);
+    if (state.libraryFilter === 'recent') return [...state.tracks].sort((a, b) => b.addedAt - a.addedAt);
+    return state.tracks;
+  }
+
+  function renderLibrary() {
+    document.getElementById('importBanner').classList.toggle('hidden', state.bannerDismissed);
+    const list = getFilteredLibrary();
+    document.getElementById('trackCountLabel').textContent = list.length + ' أغنية';
+    renderSongList(document.getElementById('songList'), list, list.map(t => t.id));
+  }
+
+  function renderPlaylists() {
+    const grid = document.getElementById('playlistsGrid');
+    const detailHeader = document.getElementById('playlistDetailHeader');
+    const detailList = document.getElementById('playlistSongsList');
+    if (state.activePlaylistId) {
+      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+      if (!pl) { state.activePlaylistId = null; return renderPlaylists(); }
+      grid.classList.add('hidden'); detailHeader.classList.remove('hidden'); detailList.classList.remove('hidden');
+      const plTracks = pl.trackIds.map(getTrackById).filter(Boolean);
+      document.getElementById('activePlaylistName').textContent = pl.name;
+      document.getElementById('activePlaylistMeta').textContent = plTracks.length + ' أغنية';
+      renderSongList(detailList, plTracks, plTracks.map(t => t.id));
+      return;
+    }
+    grid.classList.remove('hidden'); detailHeader.classList.add('hidden'); detailList.classList.add('hidden');
+    if (!state.playlists.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">لا توجد قوائم تشغيل بعد.</div>'; return; }
+    grid.innerHTML = state.playlists.map((pl, idx) => {
+      const valid = pl.trackIds.map(getTrackById).filter(Boolean);
+      const g = GRADIENTS[idx % GRADIENTS.length];
+      return '<div class="playlist-card" data-id="' + escapeHtml(pl.id) + '">' +
+        '<div class="playlist-cover" style="background:linear-gradient(135deg,' + g[0] + ',' + g[1] + ');">🎵</div>' +
+        '<div style="font-size:14px;font-weight:700;">' + escapeHtml(pl.name) + '</div>' +
+        '<div style="font-size:12px;color:var(--text-secondary);">' + valid.length + ' أغنية</div></div>';
+    }).join('');
+    grid.querySelectorAll('.playlist-card').forEach(c => c.addEventListener('click', () => { state.activePlaylistId = c.dataset.id; renderPlaylists(); }));
+  }
+
+  function renderSearch() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const res = q ? state.tracks.filter(t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)) : state.tracks;
+    renderSongList(document.getElementById('searchResults'), res, res.map(t => t.id));
+  }
+
+  function renderSettings() {
+    const grid = document.getElementById('wallpaperGrid');
+    grid.innerHTML = WALLPAPERS.map(w =>
+      '<div class="wp-card ' + (state.wallpaper === w.id ? 'active' : '') + '" data-wp="' + w.id + '" style="background:' + w.css + ';">' + w.name + '</div>'
+    ).join('');
+    grid.querySelectorAll('.wp-card').forEach(c => {
+      c.addEventListener('click', () => {
+        state.wallpaper = c.dataset.wp;
+        const found = WALLPAPERS.find(w => w.id === state.wallpaper);
+        if (found) document.documentElement.style.setProperty('--wallpaper', found.css);
+        saveMetaPreferences();
+        renderSettings();
+      });
+    });
+  }
+
+  function renderCurrentView() {
+    if (state.view === 'music') renderLibrary();
+    else if (state.view === 'playlists') renderPlaylists();
+    else if (state.view === 'search') renderSearch();
+    else if (state.view === 'settings') renderSettings();
+  }
+
+  function updatePlayerUI() {
+    const track = getTrackById(state.currentTrackId);
+    const playSvg = '<path d="M8 5v14l11-7z"/>';
+    const pauseSvg = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+    document.getElementById('npPlayIcon').innerHTML = state.isPlaying ? pauseSvg : playSvg;
+    document.getElementById('dashPlayIcon').innerHTML = state.isPlaying ? pauseSvg : playSvg;
+    document.getElementById('npArt').classList.toggle('paused', !state.isPlaying);
+
+    if (track) {
+      document.getElementById('npTitle').textContent = track.title;
+      document.getElementById('npArtist').textContent = track.artist;
+      document.getElementById('npArt').innerHTML = artworkMarkup(track, 240);
+      document.getElementById('dashTitle').textContent = track.title;
+      document.getElementById('dashArtist').textContent = track.artist;
+      document.getElementById('dashArt').innerHTML = artworkMarkup(track, 62);
+      const favBtn = document.getElementById('btnNpFav');
+      favBtn.classList.toggle('liked', track.favorite);
+      favBtn.querySelector('svg').setAttribute('fill', track.favorite ? 'currentColor' : 'none');
+    } else {
+      document.getElementById('npArt').innerHTML = artworkMarkup(null, 240);
+      document.getElementById('dashArt').innerHTML = artworkMarkup(null, 62);
+    }
+
+    document.getElementById('btnShuffle').classList.toggle('active', state.shuffle);
+    document.getElementById('btnRepeat').classList.toggle('active', state.repeat !== 'off');
+    document.getElementById('repeatOneBadge').classList.toggle('hidden', state.repeat !== 'one');
+    document.getElementById('btnSpeed').textContent = 'السرعة: ' + state.speed + 'x';
+  }
+
+  function toggleFavorite(id) {
+    const t = getTrackById(id);
+    if (!t) return;
+    t.favorite = !t.favorite;
+    if (!t.isDemo && dbInstance) saveTrackToDB({ ...t, url: undefined });
+    saveMetaPreferences();
+    updatePlayerUI();
+    renderCurrentView();
+  }
+
+  async function deleteTrack(id) {
+    const idx = state.tracks.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    const t = state.tracks[idx];
+    if (state.currentTrackId === id) { audio.pause(); audio.src = ''; state.currentTrackId = null; state.isPlaying = false; }
+    state.tracks.splice(idx, 1);
+    state.queue = state.queue.filter(q => q !== id);
+    state.playlists.forEach(pl => { pl.trackIds = pl.trackIds.filter(tid => tid !== id); });
+    if (!t.isDemo) await deleteTrackFromDB(id);
+    saveMetaPreferences(); updatePlayerUI(); renderCurrentView();
+    showToast('تم حذف الأغنية');
+  }
+
+  // --- Modals ---
+  function openModal(title, html) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+  function openTrackOptionsModal(trackId) {
+    const t = getTrackById(trackId);
+    if (!t) return;
+    const plBtns = state.playlists.map(pl =>
+      '<button class="option-item btn-add-to-pl" data-pl="' + escapeHtml(pl.id) + '" type="button"><span>إضافة إلى: ' + escapeHtml(pl.name) + '</span><span>+</span></button>'
+    ).join('');
+    openModal(t.title, '<div class="option-list">' +
+      '<button class="option-item" id="optPlayNext" type="button"><span>تشغيل تالياً</span><span>⏭</span></button>' +
+      '<button class="option-item" id="optToggleFav" type="button"><span>' + (t.favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة') + '</span><span>♥</span></button>' +
+      plBtns +
+      '<button class="option-item danger" id="optDeleteTrack" type="button"><span>حذف من المكتبة</span><span>🗑</span></button>' +
+    '</div>');
+    document.getElementById('optPlayNext').addEventListener('click', () => {
+      state.queue = state.queue.filter(id => id !== trackId);
+      state.queue.splice(state.queue.indexOf(state.currentTrackId) + 1, 0, trackId);
+      closeModal(); showToast('ستشتغل الأغنية التالية');
+    });
+    document.getElementById('optToggleFav').addEventListener('click', () => { toggleFavorite(trackId); closeModal(); });
+    document.querySelectorAll('.btn-add-to-pl').forEach(b => b.addEventListener('click', () => {
+      const pl = state.playlists.find(p => p.id === b.dataset.pl);
+      if (pl && !pl.trackIds.includes(trackId)) { pl.trackIds.push(trackId); saveMetaPreferences(); renderCurrentView(); showToast('أضيفت للقائمة'); }
+      closeModal();
+    }));
+    document.getElementById('optDeleteTrack').addEventListener('click', () => { closeModal(); deleteTrack(trackId); });
+  }
+
+  function openNewPlaylistModal() {
+    openModal('قائمة تشغيل جديدة', '<div style="display:flex;flex-direction:column;gap:12px;">' +
+      '<input class="modal-input" id="newPlaylistInput" type="text" placeholder="اسم القائمة">' +
+      '<button class="btn-primary" id="btnConfirmNewPl" type="button" style="justify-content:center;padding:12px;">إنشاء</button></div>');
+    const inp = document.getElementById('newPlaylistInput');
+    setTimeout(() => inp.focus(), 60);
+    document.getElementById('btnConfirmNewPl').addEventListener('click', () => {
+      const name = inp.value.trim();
+      if (!name) return showToast('اكتب اسم القائمة');
+      state.playlists.unshift({ id: 'pl-' + Date.now(), name, trackIds: [] });
+      saveMetaPreferences(); closeModal(); renderPlaylists(); showToast('تم إنشاء القائمة');
+    });
+  }
+
+  function openQueueModal() {
+    const items = state.queue.map(getTrackById).filter(Boolean);
+    if (!items.length) return openModal('قائمة الانتظار', '<div class="empty-state">فارغة</div>');
+    openModal('قائمة الانتظار', '<div class="option-list">' + items.map(t =>
+      '<button class="option-item ' + (t.id === state.currentTrackId ? 'active' : '') + ' btn-q-item" data-id="' + escapeHtml(t.id) + '" type="button">' +
+        '<span>' + escapeHtml(t.title) + '</span><span>' + formatTime(t.duration) + '</span></button>'
+    ).join('') + '</div>');
+    document.querySelectorAll('.btn-q-item').forEach(b => b.addEventListener('click', () => { playTrack(b.dataset.id); closeModal(); }));
+  }
+
+  function openSleepTimerModal() {
+    openModal('مؤقت النوم', '<div class="option-list">' +
+      [0, 15, 30, 45, 60].map(m => '<button class="option-item btn-timer-opt" data-mins="' + m + '" type="button"><span>' + (m === 0 ? 'إيقاف المؤقت' : m + ' دقيقة') + '</span></button>').join('') +
+    '</div>');
+    document.querySelectorAll('.btn-timer-opt').forEach(b => b.addEventListener('click', () => {
+      const mins = Number(b.dataset.mins);
+      clearTimeout(state.sleepTimerId);
+      const btn = document.getElementById('btnTimer');
+      if (mins === 0) { btn.classList.remove('active'); btn.textContent = 'مؤقت النوم'; showToast('تم إيقاف المؤقت'); }
+      else {
+        state.sleepTimerId = setTimeout(() => { audio.pause(); btn.classList.remove('active'); btn.textContent = 'مؤقت النوم'; }, mins * 60000);
+        btn.classList.add('active'); btn.textContent = 'مؤقت: ' + mins + 'د'; showToast('سيتوقف بعد ' + mins + ' دقيقة');
+      }
+      closeModal();
+    }));
+  }
+
+  // --- Clock ---
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('cpClock').textContent = hh + ':' + mm;
+  }
+
+  // --- Wire Events ---
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    el.addEventListener('click', () => navigateTo(el.dataset.nav));
+  });
+  document.getElementById('btnDockHome').addEventListener('click', () => {
+    navigateTo(state.view === 'home' ? 'dashboard' : 'home');
+  });
+  document.getElementById('btnHomeOpenDash').addEventListener('click', () => navigateTo('dashboard'));
+  document.getElementById('dashMusicCard').addEventListener('click', () => navigateTo('nowplaying'));
+
+  const fileInput = document.getElementById('fileInput');
+  document.getElementById('btnImportFiles').addEventListener('click', () => fileInput.click());
+  document.getElementById('btnBannerImport').addEventListener('click', () => fileInput.click());
+  document.getElementById('tileImportFiles').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFilesSelected(e.target.files); e.target.value = ''; });
+
+  document.getElementById('btnDismissBanner').addEventListener('click', () => { state.bannerDismissed = true; saveMetaPreferences(); renderLibrary(); });
+  document.querySelectorAll('#libraryFilters .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#libraryFilters .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active'); state.libraryFilter = c.dataset.filter; renderLibrary();
+  }));
+
+  document.getElementById('btnPlayAll').addEventListener('click', () => {
+    const l = getFilteredLibrary(); if (!l.length) return showToast('أضف أغاني أولاً');
+    state.shuffle = false; playTrack(l[0].id, l.map(t => t.id));
+  });
+  document.getElementById('btnShuffleAll').addEventListener('click', () => {
+    const l = getFilteredLibrary(); if (!l.length) return showToast('أضف أغاني أولاً');
+    state.shuffle = true; playTrack(l[Math.floor(Math.random() * l.length)].id, l.map(t => t.id));
+  });
+
+  document.getElementById('btnNewPlaylist').addEventListener('click', openNewPlaylistModal);
+  document.getElementById('btnBackPlaylists').addEventListener('click', () => { state.activePlaylistId = null; renderPlaylists(); });
+  document.getElementById('btnPlayActivePlaylist').addEventListener('click', () => {
+    const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+    if (!pl) return;
+    const valid = pl.trackIds.map(getTrackById).filter(Boolean);
+    if (!valid.length) return showToast('القائمة فارغة');
+    playTrack(valid[0].id, valid.map(t => t.id));
+  });
+
+  document.getElementById('searchInput').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderSearch(); });
+
+  document.getElementById('btnNpPlay').addEventListener('click', togglePlayPause);
+  document.getElementById('dashPlayBtn').addEventListener('click', togglePlayPause);
+  document.getElementById('btnNext').addEventListener('click', () => playNext(false));
+  document.getElementById('dashNextBtn').addEventListener('click', () => playNext(false));
+  document.getElementById('btnPrev').addEventListener('click', playPrev);
+  document.getElementById('dashPrevBtn').addEventListener('click', playPrev);
+  document.getElementById('btnNpFav').addEventListener('click', () => { if (state.currentTrackId) toggleFavorite(state.currentTrackId); });
+  document.getElementById('btnNpMore').addEventListener('click', () => { if (state.currentTrackId) openTrackOptionsModal(state.currentTrackId); });
+  document.getElementById('btnShuffle').addEventListener('click', () => { state.shuffle = !state.shuffle; updatePlayerUI(); });
+  document.getElementById('btnRepeat').addEventListener('click', () => {
+    const o = ['off', 'all', 'one'];
+    state.repeat = o[(o.indexOf(state.repeat) + 1) % o.length];
+    updatePlayerUI();
+  });
+  document.getElementById('progressSlider').addEventListener('input', (e) => { if (audio.duration) audio.currentTime = Number(e.target.value); });
+  document.getElementById('volumeSlider').addEventListener('input', (e) => { audio.volume = Number(e.target.value); });
+  document.getElementById('btnSpeed').addEventListener('click', () => {
+    state.speed = SPEEDS[(SPEEDS.indexOf(state.speed) + 1) % SPEEDS.length];
+    audio.playbackRate = state.speed; updatePlayerUI();
+  });
+  document.getElementById('btnTimer').addEventListener('click', openSleepTimerModal);
+  document.getElementById('btnQueue').addEventListener('click', openQueueModal);
+  document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+  document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target === document.getElementById('modalOverlay')) closeModal(); });
+
+  // GPS buttons
+  document.getElementById('btnLocateNow').addEventListener('click', openLocationPermissionModal);
+  document.getElementById('fullMapCanvas').addEventListener('click', () => {
+    if (!state.gps.active && !state.gps.simMode) openLocationPermissionModal();
+  });
+  document.getElementById('dashMapCanvas').addEventListener('click', () => {
+    if (!state.gps.active && !state.gps.simMode) openLocationPermissionModal();
+  });
+  document.getElementById('btnSimGps').addEventListener('click', toggleSimGps);
+  document.getElementById('btnSaveCurrentPin').addEventListener('click', () => saveCurrentLocationPin('موقف السيارة'));
+  document.getElementById('btnDashSavePin').addEventListener('click', () => saveCurrentLocationPin('موقف السيارة'));
+  document.getElementById('btnZoomIn').addEventListener('click', () => { state.gps.zoom = Math.min(4, state.gps.zoom * 1.4); renderGpsUI(); });
+  document.getElementById('btnZoomOut').addEventListener('click', () => { state.gps.zoom = Math.max(0.3, state.gps.zoom / 1.4); renderGpsUI(); });
+  document.getElementById('btnClearTrail').addEventListener('click', () => { state.gps.trail = []; renderGpsUI(); showToast('تم مسح المسار'); });
+  document.getElementById('btnToggle3D').addEventListener('click', () => {
+    state.gps.tilt3d = !state.gps.tilt3d;
+    document.getElementById('btnToggle3D').textContent = state.gps.tilt3d ? '3D' : '2D';
+    renderGpsUI();
+  });
+  document.getElementById('btnOpenAppleMaps').addEventListener('click', () => {
+    if (state.gps.lat === null) return showToast('انتظر تحديد الموقع أولاً');
+    const url = 'maps://?ll=' + state.gps.lat.toFixed(6) + ',' + state.gps.lng.toFixed(6);
+    window.location.href = url;
+  });
+  window.addEventListener('resize', () => { if (state.view === 'dashboard' || state.view === 'maps') renderGpsUI(); });
+
+  // --- Boot ---
+  async function init() {
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    state.playlists = safeGetLS('ap_playlists', []);
+    state.bannerDismissed = safeGetLS('ap_banner_dismissed', false);
+    state.wallpaper = safeGetLS('ap_wallpaper', 'aurora');
+    state.gps.pins = safeGetLS('ap_gps_pins', []);
+    const wp = WALLPAPERS.find(w => w.id === state.wallpaper);
+    if (wp) document.documentElement.style.setProperty('--wallpaper', wp.css);
+
+    const favIds = new Set(safeGetLS('ap_favorites', []));
+    await openDB();
+    const savedRecords = await loadAllTracksFromDB();
+    const storedTracks = savedRecords.map(rec => ({
+      ...rec, favorite: favIds.has(rec.id) || !!rec.favorite, isDemo: false, url: URL.createObjectURL(rec.blob)
+    })).sort((a, b) => b.addedAt - a.addedAt);
+    const demos = buildDemoTracks().map(d => ({ ...d, favorite: favIds.has(d.id) }));
+
+    state.tracks = [...storedTracks, ...demos];
+    state.queue = state.tracks.map(t => t.id);
+
+    updatePlayerUI();
+    renderGpsUI();
+    navigateTo('home');
+  }
+
+  init();
+})();
+</script>
+<!-- ترقية CarPlay: الصق هذا الملف كاملاً قبل </body> مباشرة -->
+<style>
+  /* أيقونات دائرية زجاجية */
+  .cp-app-icon, .dock-app-btn, .cp-home-btn { border-radius: 50% !important; }
+  .cp-app-icon, .dock-app-btn {
+    border: 2px solid rgba(255,255,255,.28);
+    box-shadow: 0 10px 22px rgba(0,0,0,.45), inset 0 8px 14px rgba(255,255,255,.22), inset 0 -8px 14px rgba(0,0,0,.18) !important;
+  }
+  .cp-app-icon { width: 78px; height: 78px; }
+  .dock-app-btn.active { outline: 2px solid #fff; outline-offset: 2px; }
+  .dock-app-btn.active::after { display: none; }
+
+  /* وضوح ولمس أسهل */
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .icon-btn, .np-mode-btn { min-width: 44px; min-height: 44px; }
+  .chip, .btn-primary, .btn-secondary { min-height: 40px; }
+  .toast { white-space: normal; width: max-content; max-width: 90vw; text-align: center; }
+
+  @media (max-width: 520px) {
+    .cp-app-icon { width: 70px; height: 70px; }
+    .cp-status .cp-signals span:last-child { display: none; }
+  }
+  /* الجوال بالعرض */
+  @media (max-height: 480px) and (min-width: 521px) {
+    .cp-dock { padding-top: 8px; padding-bottom: 8px; }
+    .cp-dock-apps { gap: 8px; }
+    .dock-app-btn, .cp-home-btn { width: 46px; height: 46px; }
+    .cp-app-icon { width: 64px; height: 64px; }
+    .cp-grid { gap: 12px; margin-top: 0; }
+    .dash-layout { min-height: 0; height: auto; }
+    .np-art-box { width: 160px; height: 160px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+<script>
+(function () {
+  // أيقونات ممتلئة جديدة
+  const P = {
+    maps: '<path fill-rule="evenodd" d="M12 2a7.5 7.5 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 4.700a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600z"/>',
+    music: '<path d="M9 4.500 20 2.500v13.800a3.200 2.700 0 1 1-2-2.500V7.200l-7 1.300v10a3.200 2.700 0 1 1-2-2.500z"/>',
+    nowplaying: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9.500 7.500v9l7.500-4.500z"/>',
+    dashboard: '<path d="M12 4a10 10 0 0 0-8.700 15h17.400A10 10 0 0 0 12 4zm4.800 5.600-3.600 5.800a1.900 1.900 0 1 1-1.700-1.200z"/>',
+    playlists: '<path d="M3 5h12v2.500H3zm0 5.500h12V13H3zM3 16h8v2.500H3zm14-6 5 1.500V14l-3-.9v4.400a2.500 2.500 0 1 1-2-2.400z"/>',
+    files: '<path d="M3 4h6l2 2.500h10a1 1 0 0 1 1 1V19a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 19V5a1 1 0 0 1 1-1z"/>',
+    search: '<path fill-rule="evenodd" d="M10.500 2.500a8 8 0 1 0 4.600 14.500l4.700 4.700 2-2-4.700-4.700a8 8 0 0 0-6.600-12.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/>',
+    settings: '<path d="M3 5h9.200a3 3 0 0 1 5.600 0H21v2h-3.200a3 3 0 0 1-5.600 0H3zm0 12h3.200a3 3 0 0 1 5.600 0H21v2h-9.200a3 3 0 0 1-5.600 0H3z"/>',
+    home: '<path d="M12 3 2 11.500h3V21h5v-6h4v6h5v-9.500h3z"/>'
+  };
+  const icon = (k, s) => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + P[k] + '</svg>';
+
+  document.querySelectorAll('.cp-app-tile').forEach(t => {
+    const k = t.dataset.nav || 'files';
+    if (P[k]) t.querySelector('.cp-app-icon').innerHTML = icon(k, 40);
+    t.tabIndex = 0;
+    t.setAttribute('role', 'button');
+    t.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); }
+    });
+  });
+  document.querySelectorAll('.dock-app-btn').forEach(b => {
+    if (P[b.dataset.nav]) b.innerHTML = icon(b.dataset.nav, 26);
+  });
+  const home = document.getElementById('btnDockHome');
+  if (home) home.innerHTML = icon('home', 26);
+
+  // حفظ مستوى الصوت
+  const vol = document.getElementById('volumeSlider');
+  try {
+    const v = localStorage.getItem('ap_volume');
+    if (v !== null) { vol.value = v; vol.dispatchEvent(new Event('input')); }
+  } catch (e) {}
+  vol.addEventListener('input', () => {
+    try { localStorage.setItem('ap_volume', vol.value); } catch (e) {}
+  });
+
+  // إبقاء الشاشة مضاءة أثناء الاستخدام (إذا كان المتصفح يدعمها)
+  let lock = null;
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator && document.visibilityState === 'visible' && (!lock || lock.released)) {
+        lock = await navigator.wakeLock.request('screen');
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('click', keepAwake);
+  document.addEventListener('visibilitychange', keepAwake);
+})();
+</script>
+</body>
+</html>
